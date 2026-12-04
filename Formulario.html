@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de encuestas</title>
+<style>
+  :root { --navy:#1b3a5c; --gold:#c9a227; --bg:#f4f6f9; --line:#d7dde6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:var(--bg); color:#1f2937; font-size:16px; }
+  header { background:var(--navy); color:#fff; padding:14px 16px; position:sticky; top:0; z-index:5; }
+  header h1 { margin:0; font-size:18px; }
+  header .estado { font-size:13px; color:#f1dc8c; margin-top:3px; }
+  main { padding:12px 14px 120px; max-width:720px; margin:0 auto; }
+  fieldset { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; margin:0 0 12px; }
+  legend { font-weight:700; color:var(--navy); padding:0 6px; font-size:15px; }
+  label { font-size:14px; }
+  .pregunta { margin:10px 0 4px; font-weight:600; font-size:15px; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; }
+  .opts label { border:1.5px solid var(--line); border-radius:8px; padding:9px 10px; cursor:pointer; background:#fff; font-size:14px; }
+  .opts input { margin-right:6px; }
+  .opts label:has(input:checked) { border-color:var(--navy); background:#eaf0f7; font-weight:700; }
+  input[type=text], input[type=date], input[type=time], select {
+    width:100%; padding:10px; border:1.5px solid var(--line); border-radius:8px; font-size:16px; background:#fff; margin-top:4px;
+  }
+  .fila { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:520px) { .fila { grid-template-columns:1fr; } }
+  .barra { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); padding:10px 14px; display:flex; gap:8px; }
+  button { flex:1; padding:14px; border:0; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; }
+  #guardar { background:var(--navy); color:#fff; }
+  #guardar[disabled] { opacity:.6; }
+  #limpiar { background:#e5e7eb; color:#111827; flex:0 0 auto; }
+  .msg { margin:8px 14px 0; padding:10px 12px; border-radius:8px; font-size:14px; display:none; }
+  .msg.ok { display:block; background:#e6f4ea; color:#14532d; border:1px solid #9bd3a8; }
+  .msg.err { display:block; background:#fdecec; color:#7f1d1d; border:1px solid #f0a5a5; }
+  .nota { font-size:12.5px; color:#6b7280; margin-top:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Registro de encuestas · Talcahuano</h1>
+  <div class="estado" id="estado">Cargando...</div>
+</header>
+<div id="msg" class="msg"></div>
+
+<main>
+  <form id="form" autocomplete="off">
+
+    <fieldset>
+      <legend>Datos de la sesión</legend>
+      <div class="fila">
+        <div>
+          <label>Equipo</label>
+          <select id="equipo" name="equipo"></select>
+        </div>
+        <div>
+          <label>Código de encuesta</label>
+          <input type="text" id="codigo" name="codigo" placeholder="Ej.: T-014">
+        </div>
+      </div>
+      <div class="fila" style="margin-top:10px">
+        <div>
+          <label>Fecha</label>
+          <input type="date" id="fecha" name="fecha">
+        </div>
+        <div>
+          <label>Hora</label>
+          <input type="time" id="hora" name="hora">
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label>Punto de aplicación</label>
+        <input type="text" id="punto" name="punto" placeholder="Escriba el punto tal como figura en la ruta">
+        <div class="nota">El equipo, el punto, la fecha y la hora se conservan al guardar, para que solo cambie la encuesta.</div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preguntas 3 a 6</legend>
+      <div id="p3"></div>
+      <div id="p4"></div>
+      <div id="p5"></div>
+      <div id="p6"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preguntas 7 a 9</legend>
+      <div id="p7"></div>
+      <div id="p8"></div>
+      <div id="p9"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preguntas 10 a 12</legend>
+      <div id="p10"></div>
+      <div id="p11"></div>
+      <div id="p12"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preguntas 13 y 14 (abiertas)</legend>
+      <div class="pregunta">Pregunta 13: respuesta literal</div>
+      <input type="text" id="q13lit" placeholder="Transcriba la respuesta tal como está escrita">
+      <div class="fila" style="margin-top:8px">
+        <div><label>Tema 1</label><select id="q13t1"></select></div>
+        <div><label>Tema 2</label><select id="q13t2"></select></div>
+      </div>
+      <div class="pregunta" style="margin-top:14px">Pregunta 14: respuesta literal</div>
+      <input type="text" id="q14lit" placeholder="Transcriba la respuesta tal como está escrita">
+      <div class="fila" style="margin-top:8px">
+        <div><label>Tema 1</label><select id="q14t1"></select></div>
+        <div><label>Tema 2</label><select id="q14t2"></select></div>
+      </div>
+    </fieldset>
+  </form>
+</main>
+
+<div class="barra">
+  <button type="button" id="limpiar">Nueva</button>
+  <button type="button" id="guardar">Guardar encuesta</button>
+</div>
+
+<script>
+const ETIQUETAS = {
+  q3: {1:'6–12 meses',2:'1–5 años',3:'6–10 años',4:'11 años o más',98:'No sabe',99:'Sin respuesta'},
+  q4: {1:'Aumentó mucho',2:'Aumentó algo',3:'Se mantuvo',4:'Disminuyó algo',5:'Disminuyó mucho',98:'No sabe',99:'Sin respuesta'},
+  q5: {1:'Portuaria y logística',2:'Pesca y actividades del mar',3:'Industria y manufactura',4:'Comercio y servicios',5:'Transporte y construcción',6:'Turismo, gastronomía y recreación',7:'Otra',98:'No sabe',99:'Sin respuesta'},
+  q6: {1:'Muy pocas',2:'Pocas',3:'Ni pocas ni muchas',4:'Varias',5:'Muchas',98:'No sabe',99:'Sin respuesta'},
+  q7: {1:'Muy en desacuerdo',2:'En desacuerdo',3:'Ni de acuerdo ni en desacuerdo',4:'De acuerdo',5:'Muy de acuerdo',98:'No sabe',99:'Sin respuesta'},
+  q8: {1:'Mejoró',2:'Sigue igual',3:'Empeoró',98:'No sabe / no aplica',99:'Sin respuesta'},
+  q9: {1:'Empleo estable y de calidad',2:'Ingresos y costo de vida',3:'Acceso a salud',4:'Educación y formación',5:'Transporte y conectividad',6:'Vivienda y servicios básicos',7:'Seguridad',8:'Espacios públicos y áreas verdes',9:'Calidad ambiental',10:'Otra',98:'No sabe',99:'Sin respuesta'},
+  q10: {1:'Mejoró',2:'Sigue igual',3:'Empeoró',98:'No sabe / no aplica',99:'Sin respuesta'},
+  q11: {1:'Nada importante',2:'Poco importante',3:'Medianamente importante',4:'Importante',5:'Muy importante',98:'No sabe',99:'Sin respuesta'},
+  q12: {1:'Tecnologías o procesos menos contaminantes',2:'Mejor transporte público y movilidad',3:'Control y seguimiento de emisiones',4:'Prevención y manejo de residuos',5:'Protección de costa y áreas verdes',6:'Capacitación y empleo local',7:'Participación de la comunidad',8:'Otra',98:'No sabe',99:'Sin respuesta'},
+  tema: {1:'Actividad o producción',2:'Empleo u oportunidades',3:'Servicios o bienestar',4:'Distribución o equidad',5:'Ambiente o salud',6:'Infraestructura o movilidad',7:'Gestión o participación',8:'Otro tema',98:'No sabe / no aplica',99:'Sin respuesta'}
+};
+const EQUIPOS = ['Equipo 1','Equipo 2','Equipo 3','Equipo 4','Equipo 5','Equipo 6','Equipo 7','Equipo 8'];
+const SELECTS = ['q5a','q5b','q9a','q9b','q12a','q12b'];
+const PREGUNTAS = [
+  ['p3','q3','Pregunta 3: tiempo de residencia','q3'],
+  ['p4','q4','Pregunta 4: tendencia de la actividad económica','q4'],
+  ['p5','q5a','Pregunta 5: actividad visible (1.ª opción)','q5'],
+  ['p5','q5b','Pregunta 5: actividad visible (2.ª opción, si la hay)','q5'],
+  ['p6','q6','Pregunta 6: oportunidades de empleo','q6'],
+  ['p7','q7','Pregunta 7: equidad','q7'],
+  ['p8','q8s','Pregunta 8: salud','q8'],
+  ['p8','q8e','Pregunta 8: educación','q8'],
+  ['p8','q8t','Pregunta 8: transporte y conectividad','q8'],
+  ['p8','q8p','Pregunta 8: espacios públicos','q8'],
+  ['p9','q9a','Pregunta 9: necesidad 1','q9'],
+  ['p9','q9b','Pregunta 9: necesidad 2 (si la hay)','q9'],
+  ['p10','q10a','Pregunta 10: calidad del aire','q10'],
+  ['p10','q10c','Pregunta 10: borde costero, playas o aguas','q10'],
+  ['p10','q10r','Pregunta 10: residuos y limpieza','q10'],
+  ['p10','q10ru','Pregunta 10: ruido ambiental','q10'],
+  ['p10','q10ar','Pregunta 10: áreas verdes','q10'],
+  ['p11','q11','Pregunta 11: importancia de empleo con cuidado ambiental','q11'],
+  ['p12','q12a','Pregunta 12: medida prioritaria 1','q12'],
+  ['p12','q12b','Pregunta 12: medida prioritaria 2 (si la hay)','q12']
+];
+const OBLIGATORIAS = ['q3','q4','q5a','q6','q7','q8s','q8e','q8t','q8p','q9a','q10a','q10c','q10r','q10ru','q10ar','q11'];
+
+function opcionesRadio(nombre, etiquetas) {
+  return '<div class="opts">' + Object.keys(etiquetas).map(v =>
+    `<label><input type="radio" name="${nombre}" value="${v}"> ${v} · ${etiquetas[v]}</label>`).join('') + '</div>';
+}
+function opcionesSelect(etiquetas) {
+  return '<option value="">—</option>' + Object.keys(etiquetas).map(v => `<option value="${v}">${v} · ${etiquetas[v]}</option>`).join('');
+}
+function construirFormulario() {
+  const contenedores = {};
+  PREGUNTAS.forEach(([contenedor, nombre, titulo, clave]) => {
+    contenedores[contenedor] = contenedores[contenedor] || '';
+    if (SELECTS.includes(nombre)) {
+      contenedores[contenedor] += `<div class="pregunta">${titulo}</div><select name="${nombre}">${opcionesSelect(ETIQUETAS[clave])}</select>`;
+    } else {
+      contenedores[contenedor] += `<div class="pregunta">${titulo}</div>` + opcionesRadio(nombre, ETIQUETAS[clave]);
+    }
+  });
+  Object.keys(contenedores).forEach(c => document.getElementById(c).innerHTML = contenedores[c]);
+  document.getElementById('equipo').innerHTML = '<option value="">Seleccione…</option>' + EQUIPOS.map(e => `<option>${e}</option>`).join('');
+  ['q13t1','q13t2','q14t1','q14t2'].forEach(id => document.getElementById(id).innerHTML = opcionesSelect(ETIQUETAS.tema));
+}
+
+function leerFormulario() {
+  const v = n => {
+    const radio = document.querySelector(`input[type=radio][name="${n}"]:checked`);
+    if (radio) return radio.value;
+    const sel = document.querySelector(`select[name="${n}"]`);
+    return sel ? sel.value : '';
+  };
+  const t = id => document.getElementById(id).value.trim();
+  return {
+    equipo: t('equipo'), codigo: t('codigo'), fecha: t('fecha'), hora: t('hora'), punto: t('punto'),
+    q3: v('q3'), q4: v('q4'), q5a: v('q5a'), q5b: v('q5b'), q5otra: '',
+    q6: v('q6'), q7: v('q7'), q8s: v('q8s'), q8e: v('q8e'), q8t: v('q8t'), q8p: v('q8p'),
+    q9a: v('q9a'), q9b: v('q9b'), q9otra: '',
+    q10a: v('q10a'), q10c: v('q10c'), q10r: v('q10r'), q10ru: v('q10ru'), q10ar: v('q10ar'),
+    q11: v('q11'), q12a: v('q12a'), q12b: v('q12b'), q12otra: '',
+    q13lit: t('q13lit'), q13t1: t('q13t1'), q13t2: t('q13t2'),
+    q14lit: t('q14lit'), q14t1: t('q14t1'), q14t2: t('q14t2')
+  };
+}
+
+function mostrar(texto, tipo) {
+  const m = document.getElementById('msg');
+  m.textContent = texto; m.className = 'msg ' + tipo;
+  if (tipo === 'ok') setTimeout(() => m.className = 'msg', 4000);
+}
+
+function limpiarEncuesta() {
+  document.querySelectorAll('input[type=radio]').forEach(r => r.checked = false);
+  document.querySelectorAll('select').forEach(s => { if (s.id !== 'equipo') s.value = ''; });
+  ['codigo','q13lit','q14lit'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('codigo').focus();
+}
+
+function limpiarTodo() {
+  limpiarEncuesta();
+  ['equipo','fecha','hora','punto'].forEach(id => document.getElementById(id).value = '');
+  try { localStorage.removeItem('sesion'); } catch (e) {}
+}
+
+function guardarSesion() {
+  try {
+    localStorage.setItem('sesion', JSON.stringify({
+      equipo: document.getElementById('equipo').value,
+      fecha: document.getElementById('fecha').value,
+      hora: document.getElementById('hora').value,
+      punto: document.getElementById('punto').value
+    }));
+  } catch (e) {}
+}
+function cargarSesion() {
+  try {
+    const s = JSON.parse(localStorage.getItem('sesion') || '{}');
+    if (s.equipo) document.getElementById('equipo').value = s.equipo;
+    if (s.fecha) document.getElementById('fecha').value = s.fecha;
+    if (s.hora) document.getElementById('hora').value = s.hora;
+    if (s.punto) document.getElementById('punto').value = s.punto;
+  } catch (e) {}
+}
+
+function actualizarEstado() {
+  google.script.run.withSuccessHandler(e => {
+    document.getElementById('estado').textContent =
+      `${e.registradas} de ${e.capacidad} encuestas registradas` + (e.siguiente ? ` · próxima fila: ${e.siguiente}` : ' · matriz llena');
+  }).obtenerEstado();
+}
+
+function guardar() {
+  const d = leerFormulario();
+  if (!d.equipo || !d.codigo || !d.fecha || !d.hora || !d.punto) return mostrar('Complete equipo, código, fecha, hora y punto.', 'err');
+  const falta = OBLIGATORIAS.find(k => !d[k]);
+  if (falta) {
+    const el = document.querySelector(`[name="${falta}"]`);
+    if (el) el.scrollIntoView({behavior:'smooth', block:'center'});
+    return mostrar('Falta responder una pregunta obligatoria.', 'err');
+  }
+  const b = document.getElementById('guardar'); b.disabled = true; b.textContent = 'Guardando...';
+  google.script.run
+    .withSuccessHandler(r => {
+      b.disabled = false; b.textContent = 'Guardar encuesta';
+      guardarSesion();
+      mostrar(`Guardada en la fila ${r.fila}. Van ${r.registradas} encuestas.`, 'ok');
+      limpiarEncuesta(); actualizarEstado();
+      window.scrollTo({top:0, behavior:'smooth'});
+    })
+    .withFailureHandler(err => {
+      b.disabled = false; b.textContent = 'Guardar encuesta';
+      mostrar((err && err.message ? err.message : 'No se pudo guardar.').replace(/^Error: /, ''), 'err');
+    })
+    .guardarEncuesta(d);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  construirFormulario();
+  cargarSesion();
+  actualizarEstado();
+  document.getElementById('guardar').addEventListener('click', guardar);
+  document.getElementById('limpiar').addEventListener('click', () => {
+    if (confirm('¿Limpiar la encuesta actual? Se conservan equipo, punto, fecha y hora.')) limpiarEncuesta();
+  });
+  ['equipo','fecha','hora','punto'].forEach(id => document.getElementById(id).addEventListener('change', guardarSesion));
+});
+</script>
+</body>
+</html>
